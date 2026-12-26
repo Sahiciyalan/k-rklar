@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FBF8F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Kırklar Meydanı — Oyun</title>
+<style>
+/* ============================================================
+   TEMA — acilis.html ile ayni sicak parşömen teması
+   ============================================================ */
+:root{
+  --krem:#FBF8F1;        /* arka plan */
+  --krem2:#F3ECDF;       /* yuva yüzeyi */
+  --kart:#FFFDFA;        /* ust cubuk / kart yüzeyi */
+  --bakir:#B86B35;       /* bakır vurgu */
+  --bakir-koyu:#8B4513;  /* toprak bakır */
+  --metin:#2C241E;       /* koyu kahve metin */
+  --soluk:#6B5544;       /* ikincil metin (okunabilirlik icin koyultuldu) */
+  --zumrut:#2F8F6B;      /* tamamlandı yeşili */
+  --altin:#C9A227;       /* altın vurgu */
+  --yanlis:#B4442F;      /* sicak kirmizi */
+  --cerceve:#CBA57A;     /* ince bakır kenar */
+  --cizgi:rgba(139,69,19,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  background:var(--krem);color:var(--metin);
+  overflow:hidden;
+  overscroll-behavior:none;-webkit-text-size-adjust:100%;
+  touch-action:manipulation;
+}
+
+/* ============================================================
+   SABIT SABLON — her ekran/genislikte AYNI duzen.
+   430x880 piksellik tek format, JS ile ekrana orantili
+   olarak olceklenir; hicbir noktada yeniden dizilmez.
+   Ustte Sorular (yuvalar), altta Cevaplar (kartlar).
+   ============================================================ */
+#sablon{
+  position:absolute;left:0;top:0;
+  width:430px;height:880px;
+  transform-origin:0 0;
+  will-change:transform;   /* android'de yazilari keskinlestirir */
+  padding:10px;
+  display:flex;flex-direction:column;
+}
+
+/* ---------- ust cubuk ---------- */
+.ust{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:6px 8px;background:var(--kart);
+  border:1px solid var(--cizgi);border-radius:14px;
+  margin-bottom:8px;
+}
+#btn-geri{
+  border:1px solid var(--cerceve);background:var(--krem2);
+  color:var(--bakir-koyu);border-radius:999px;
+  padding:7px 13px;font-size:14px;font-weight:600;font-family:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+#btn-geri:active{background:#EDE2D0}
+.baslik{flex:1;text-align:center;line-height:1.15;min-width:0}
+#asama-no{display:block;font-size:11.5px;color:var(--soluk);letter-spacing:.08em;font-weight:600}
+#asama-ad{
+  display:block;font-size:16px;font-weight:700;color:var(--bakir-koyu);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ilerleme{font-size:12.5px;color:var(--soluk);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- yonerge ---------- */
+#yonerge{
+  flex:0 0 auto;
+  font-size:13.5px;line-height:1.4;text-align:center;font-weight:600;
+  color:var(--metin);margin:0 4px 8px;
+}
+
+/* ---------- kapi cipleri ---------- */
+#kapilar{
+  flex:0 0 auto;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  margin-bottom:8px;
+}
+#kapilar[hidden]{display:none}
+.chip{
+  border-radius:10px;padding:7px 3px;text-align:center;
+  font-size:12.5px;font-weight:700;line-height:1.2;
+  background:var(--krem2);border:1px solid var(--cerceve);color:#6B5544;
+}
+.chip.acik{background:var(--altin);border-color:#8a6d12;color:var(--metin)}
+.chip.bitti{background:var(--zumrut);border-color:#1f6f55;color:#fff}
+
+/* ============================================================
+   IKI SABIT BOLME — ustte sorular, altta cevaplar.
+   Her ikisi de 2 kolonlu izgara; satirlar dikeyde ortali.
+   ============================================================ */
+.bolme{
+  flex:1 1 auto;display:flex;flex-direction:column;min-height:0;
+}
+.bolme-sorular{flex:1.12}
+.bolme-cevaplar{flex:1;margin-top:6px}
+.kolon-baslik{
+  flex:0 0 auto;text-align:center;font-size:12px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--bakir-koyu);
+  padding-bottom:5px;margin-bottom:6px;
+  border-bottom:1px solid var(--cizgi);
+}
+
+/* kaydirilabilir icerik — bicim degismez, gerekiyorsa icerik kayar;
+   satirlar her iki eksende ortali durur */
+.yuvalar,.kartlar{
+  flex:1 1 auto;min-height:0;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  align-content:center;
+  align-content:safe center;
+  padding-bottom:4px;
+}
+
+/* ---------- yuvalar (soru kutulari) ---------- */
+.yuva{
+  position:relative;flex:0 0 auto;
+  background:var(--krem2);
+  border:1px solid var(--cerceve);border-radius:14px;
+  min-height:46px;padding:6px 8px;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:12px;font-weight:600;line-height:1.32;color:#4A3A2E;
+}
+.yuva.vurgu{box-shadow:0 0 0 3px rgba(201,162,39,.7)}
+
+/* halka duzeni (On Iki Imam) — ust bolmede ortalı sabit halka */
+.yuvalar.halka{
+  position:relative;display:block;overflow:visible;
+  width:300px;height:300px;flex:0 0 auto;
+  margin:auto;               /* her iki eksende ortala */
+}
+.yuvalar.halka .yuva{
+  position:absolute;width:17.5%;min-height:0;aspect-ratio:1.3;
+  transform:translate(-50%,-50%);padding:2px;
+  font-size:16px;font-weight:700;color:#4A3A2E;
+}
+
+/* kapi duzeni (faz 0) — 4 kapi 2x2 izgarada */
+.yuvalar.kapilar{gap:8px}
+.kapi-kolon{display:flex;flex-direction:column;width:100%;min-width:0}
+.kapilar .yuva{min-height:42px;font-size:13px;font-weight:700;color:var(--metin);border-radius:10px;border-width:2px}
+.bilgi{
+  margin-top:5px;background:#E7F1EB;border:1px solid var(--zumrut);
+  border-radius:10px;padding:5px 7px;font-size:11px;line-height:1.38;
+  color:var(--metin);max-height:96px;overflow:auto;-webkit-overflow-scrolling:touch;
+}
+.bilgi[hidden]{display:none}
+
+/* makam yuvalari (kapi faz 1-4) — 2x5 izgara */
+.makam .yuva{
+  min-height:36px;font-size:14px;font-weight:700;letter-spacing:.1em;
+  color:#4A3A2E;border-radius:10px;border-width:2px;
+}
+
+/* ---------- suruklenebilir cevap kartlari (alt bolme, 2 kolon) ---------- */
+.kart{
+  position:relative;flex:0 0 auto;
+  border-radius:14px;border:1px solid var(--metin);
+  padding:5px 5px;min-height:44px;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:13.5px;font-weight:700;line-height:1.2;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  touch-action:none;cursor:grab;
+  box-shadow:0 1px 2px rgba(44,36,30,.16);
+  -webkit-tap-highlight-color:transparent;
+}
+.kart.bosluk{visibility:hidden}
+.kart.surukleniyor{
+  box-shadow:0 10px 22px rgba(44,36,30,.35);
+  opacity:.96;cursor:grabbing;
+}
+.kart.yerlesik{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;
+  padding:2px 3px;font-size:12px;font-weight:700;
+  box-shadow:none;overflow:hidden;border-radius:13px;
+}
+.kart.gizli{opacity:0}
+.halka .yuva .kart.yerlesik{font-size:15px;font-weight:700;border-radius:11px}
+.kapilar .yuva .kart.yerlesik{font-size:12.5px;border-radius:9px}
+.makam .yuva .kart.yerlesik{font-size:12.5px;letter-spacing:.02em;border-radius:9px}
+
+/* ---------- bildirim (toast) ---------- */
+.bildirim{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(18px);
+  background:var(--kart);color:var(--metin);
+  border:1px solid var(--cerceve);border-radius:999px;
+  padding:9px 18px;font-size:13.5px;font-weight:600;text-align:center;
+  max-width:92vw;box-shadow:0 8px 22px rgba(44,36,30,.2);
+  opacity:0;pointer-events:none;transition:.28s;z-index:80;
+}
+.bildirim.acik{opacity:1;transform:translateX(-50%)}
+.bildirim.dogru{color:var(--zumrut)}
+.bildirim.yanlis{color:var(--yanlis)}
+
+/* ---------- tamamlama perdesi ---------- */
+.perde{
+  position:fixed;inset:0;background:rgba(251,248,241,.97);
+  display:flex;align-items:center;justify-content:center;
+  padding:26px;z-index:100;
+}
+.perde[hidden]{display:none}
+.perde-ic{text-align:center;max-width:400px;width:100%}
+.perde-ikon{
+  width:94px;height:94px;border-radius:50%;margin:0 auto 18px;
+  background:var(--zumrut);color:#fff;font-size:46px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 11px rgba(47,143,107,.16);
+}
+.perde-ikon.altin{background:var(--altin);box-shadow:0 0 0 11px rgba(201,162,39,.18)}
+.perde h2{font-size:22px;color:var(--bakir-koyu);margin-bottom:9px}
+.perde p{font-size:14.5px;color:var(--soluk);line-height:1.5;margin-bottom:24px}
+.btn{
+  display:block;width:100%;border-radius:14px;padding:14px;
+  font-size:16px;font-weight:700;font-family:inherit;border:1px solid transparent;
+  margin-top:11px;-webkit-tap-highlight-color:transparent;
+}
+.btn-birincil{background:var(--bakir);color:#fff;border-color:var(--bakir-koyu)}
+.btn-birincil:active{background:var(--bakir-koyu)}
+.btn-ikincil{background:transparent;color:var(--bakir-koyu);border-color:var(--cerceve)}
+.btn-ikincil:active{background:var(--krem2)}
+.btn[hidden]{display:none}
+</style>
+</head>
+<body>
+
+<div id="sablon">
+  <header class="ust">
+    <button id="btn-geri" type="button">‹ Meydan</button>
+    <div class="baslik">
+      <span id="asama-no"></span>
+      <span id="asama-ad"></span>
+    </div>
+    <span id="ilerleme" class="ilerleme"></span>
+  </header>
+
+  <p id="yonerge"></p>
+
+  <div id="kapilar" hidden></div>
+
+  <section class="bolme bolme-sorular">
+    <div class="kolon-baslik">Sorular</div>
+    <div id="yuvalar" class="yuvalar"></div>
+  </section>
+
+  <section class="bolme bolme-cevaplar">
+    <div class="kolon-baslik">Cevaplar</div>
+    <div id="kartlar" class="kartlar"></div>
+  </section>
+</div>
+
+<div id="bildirim" class="bildirim"></div>
+
+<div id="perde" class="perde" hidden>
+  <div class="perde-ic">
+    <div id="perde-ikon" class="perde-ikon">✓</div>
+    <h2 id="perde-baslik"></h2>
+    <p id="perde-metin"></p>
+    <button id="btn-sonraki" class="btn btn-birincil" type="button">Sıradaki Bölüm</button>
+    <button id="btn-meydan" class="btn btn-ikincil" type="button">Meydana Dön</button>
+  </div>
+</div>
+
+<script src="veri.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   KIRKLAR MEYDANI — telefon paketi oyunu (oyun.py portu)
+   Sabit 470x830 format; her ekran genisliginde ayni gorunur.
+   ============================================================ */
+
+/* --- sabitler (oyun.py ile ayni) --- */
+const KAYIT_ANAHTAR = "kirklar-meydani-ilerleme-v1";
+const KAPI_SAYISI = 4, MAKAM_SAYISI = 10;
+const GEN_EN = 430, GEN_BOY = 880;      // sabit format olcusu
+const KARE_RENKLERI = [
+  "#B86B35", "#8B4513", "#C9A227", "#2F8F6B",
+  "#A65E2E", "#7A5C3E", "#D9A441", "#5E7C4B",
+  "#4A7A6A", "#C1783C", "#1F6F55", "#6E4B33"
+];
+
+const $ = function(id){ return document.getElementById(id); };
+const yuvalarEl = $("yuvalar"), kartlarEl = $("kartlar"), kapilarEl = $("kapilar");
+const sablonEl = $("sablon");
+
+/* --- olcek: sabit formati ekrana sigdirir (bicim degismez) --- */
+let OLCEK = 1;
+function olcekUygula(){
+  OLCEK = Math.min(window.innerWidth / GEN_EN,
+                    window.innerHeight / GEN_BOY, 1.6);
+  sablonEl.style.transform = "scale(" + OLCEK + ")";
+  /* tam piksellere yuvarla: kesirli ofset android'de yaziyi bulaniklastirir */
+  sablonEl.style.left = Math.round((window.innerWidth - GEN_EN * OLCEK) / 2) + "px";
+  sablonEl.style.top = Math.round((window.innerHeight - GEN_BOY * OLCEK) / 2) + "px";
+}
+window.addEventListener("resize", olcekUygula);
+window.addEventListener("orientationchange", olcekUygula);
+olcekUygula();
+
+/* --- durum --- */
+let asama = 0;
+let kapiFaz = 0;
+let yuvalar = [];      // {el, anahtar, dolu}
+let kareler = [];      // {el, anahtar, yerlesik, slot, kilitli, sira}
+let surukleme = null;
+let vurguluYuva = null;
+
+/* ============================================================
+   Yardimcilar
+   ============================================================ */
+function karistir(d){
+  for(let i = d.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const g = d[i]; d[i] = d[j]; d[j] = g;
+  }
+  return d;
+}
+
+function kartYaziRenk(h){
+  /* acik zeminde koyu kahve, koyu zeminde krem yazi */
+  const r = parseInt(h.slice(1, 3), 16) / 255;
+  const g = parseInt(h.slice(3, 5), 16) / 255;
+  const b = parseInt(h.slice(5, 7), 16) / 255;
+  const parlak = 0.299 * r + 0.587 * g + 0.114 * b;
+  return parlak > 0.52 ? "#2C241E" : "#FFFDFA";
+}
+
+function ilkHarfler(metin){
+  /* 'Ibadet etmek (Namaz, oruç)' -> 'I E N O Z' (turkce buyuk harf) */
+  const TR = { "i": "İ", "ı": "I" };
+  const cikti = [];
+  for(const kelime of metin.split(/\s+/)){
+    for(const ch of kelime){
+      if(/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(ch)){
+        cikti.push(TR[ch] || ch.toUpperCase());
+        break;
+      }
+    }
+  }
+  return cikti.join(" ");
+}
+
+/* --- ilerleme (hub ile ayni anahtar) --- */
+function ilerlemeYukle(){
+  try{
+    const ham = localStorage.getItem(KAYIT_ANAHTAR);
+    if(ham !== null){
+      const v = JSON.parse(ham);
+      if(Array.isArray(v)) return new Set(v);
+    }
+  }catch(e){}
+  return new Set();
+}
+function ilerlemeEkle(id){
+  const set = ilerlemeYukle();
+  if(set.has(id)) return;
+  set.add(id);
+  try{ localStorage.setItem(KAYIT_ANAHTAR, JSON.stringify([...set])); }catch(e){}
+}
+
+/* --- bildirim --- */
+let bildirimZaman = null;
+function durumYaz(metin, tip, sure){
+  const el = $("bildirim");
+  el.textContent = metin;
+  el.className = "bildirim acik" + (tip ? " " + tip : "");
+  clearTimeout(bildirimZaman);
+  bildirimZaman = setTimeout(function(){
+    el.className = "bildirim";
+  }, sure || 2200);
+}
+
+/* ============================================================
+   Surukleme (pointer events — fare + dokunma)
+   Kart tasima sirasinda olcekli sablondan cikarilip body'ye
+   alinir; boylece goz boyutu surukleme boyunca ayni kalir.
+   ============================================================ */
+function temizleSabit(el){
+  el.style.position = "";
+  el.style.left = "";
+  el.style.top = "";
+  el.style.width = "";
+  el.style.height = "";
+  el.style.transform = "";
+  el.style.transformOrigin = "";
+  el.style.zIndex = "";
+}
+
+function kartOlustur(metin, anahtar, sira){
+  const el = document.createElement("div");
+  el.className = "kart";
+  el.textContent = metin;
+  el.dataset.sira = String(sira);
+  const renk = KARE_RENKLERI[sira % KARE_RENKLERI.length];
+  el.style.background = renk;
+  el.style.color = kartYaziRenk(renk);
+  kartlarEl.appendChild(el);
+
+  const k = {
+    el: el, anahtar: String(anahtar), yerlesik: false,
+    slot: null, kilitli: false, sira: sira
+  };
+  kareler.push(k);
+  el.addEventListener("pointerdown", function(e){ basildi(e, k); });
+  el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  return k;
+}
+
+function kareleriSirala(){
+  [...kartlarEl.children]
+    .sort(function(a, b){ return (+a.dataset.sira) - (+b.dataset.sira); })
+    .forEach(function(c){ kartlarEl.appendChild(c); });
+}
+
+function yuvaEkle(el, anahtar){
+  const s = { el: el, anahtar: String(anahtar), dolu: false };
+  yuvalar.push(s);
+  return s;
+}
+
+function basildi(e, k){
+  if(k.kilitli) return;
+  e.preventDefault();
+  try{ k.el.setPointerCapture(e.pointerId); }catch(err){}
+  surukleme = {
+    k: k, basX: e.clientX, basY: e.clientY,
+    hareket: false, bosluk: null, oncekiYerlesik: k.yerlesik
+  };
+}
+
+function hareket(e){
+  if(!surukleme) return;
+  const s = surukleme;
+  const dx = e.clientX - s.basX, dy = e.clientY - s.basY;
+  if(!s.hareket){
+    if(Math.sqrt(dx * dx + dy * dy) < 8) return;
+    s.hareket = true;
+    dragBaslat(s);
+  }
+  /* dx/gorsel piksel — sablon olceklendigi icun yerel degere bolunmez,
+     kart body'de ve olceksiz; translate gorsel pikselle calisir. */
+  s.k.el.style.transform =
+    "translate(" + dx + "px," + dy + "px) scale(" + OLCEK + ")";
+
+  /* en yakin bos yuvayi altin halka ile vurgula */
+  const r = s.k.el.getBoundingClientRect();
+  const hedef = enYakinBosYuva(r);
+  if(vurguluYuva && vurguluYuva !== hedef) vurguluYuva.el.classList.remove("vurgu");
+  if(hedef){
+    hedef.el.classList.add("vurgu");
+    vurguluYuva = hedef;
+  }else{
+    vurguluYuva = null;
+  }
+}
+
+function dragBaslat(s){
+  const k = s.k;
+  const r = k.el.getBoundingClientRect();     // gorunen (olcekli) dikdortgen
+  if(k.yerlesik){
+    /* yuvadan alindi */
+    k.slot.dolu = false;
+    k.slot = null;
+    k.yerlesik = false;
+    k.el.classList.remove("yerlesik", "gizli");
+  }else{
+    /* yerini boslukla isaretle ki sira kaymasin (yerel piksel) */
+    const bosluk = document.createElement("div");
+    bosluk.className = "kart bosluk";
+    bosluk.style.height = (r.height / OLCEK) + "px";
+    kartlarEl.insertBefore(bosluk, k.el);
+    s.bosluk = bosluk;
+  }
+  /* olcekli sablondan cikar: sabit boyut + ayni goz olcegi */
+  k.el.classList.add("surukleniyor");
+  document.body.appendChild(k.el);
+  k.el.style.position = "fixed";
+  k.el.style.left = r.left + "px";
+  k.el.style.top = r.top + "px";
+  k.el.style.width = (r.width / OLCEK) + "px";
+  k.el.style.height = (r.height / OLCEK) + "px";
+  k.el.style.transformOrigin = "0 0";
+  k.el.style.transform = "scale(" + OLCEK + ")";
+  k.el.style.zIndex = "60";
+}
+
+function enYakinBosYuva(r){
+  let enIyisi = null, enCok = 0;
+  for(const s of yuvalar){
+    if(s.dolu) continue;
+    const sr = s.el.getBoundingClientRect();
+    const ox = Math.min(r.right, sr.right) - Math.max(r.left, sr.left);
+    const oy = Math.min(r.bottom, sr.bottom) - Math.max(r.top, sr.top);
+    if(ox <= 0 || oy <= 0) continue;
+    const ortusme = ox * oy;
+    if(ortusme >= 0.4 * sr.width * sr.height && ortusme > enCok){
+      enIyisi = s; enCok = ortusme;
+    }
+  }
+  return enIyisi;
+}
+
+function eveDon(k, s){
+  k.el.classList.remove("surukleniyor");
+  temizleSabit(k.el);
+  if(s.bosluk){
+    kartlarEl.insertBefore(k.el, s.bosluk);
+    s.bosluk.remove();
+  }else{
+    kartlarEl.appendChild(k.el);
+    kareleriSirala();
+  }
+}
+
+function yerlesir(k, slot, bosluk){
+  slot.dolu = true;
+  k.slot = slot;
+  k.yerlesik = true;
+  k.el.classList.remove("surukleniyor");
+  temizleSabit(k.el);
+  if(bosluk) bosluk.remove();
+  slot.el.appendChild(k.el);
+  k.el.classList.add("yerlesik");
+
+  /* kapi faz0: kapinin ustunde bilgi kutusu olusur */
+  const a = ASAMALAR[asama];
+  if(a.tip === "kapi" && kapiFaz === 0){
+    const d = parseInt(slot.anahtar, 10);
+    const kolon = slot.el.closest(".kapi-kolon");
+    if(kolon){
+      const bilgi = kolon.querySelector(".bilgi");
+      if(bilgi){
+        bilgi.textContent = a.kapilar[d - 1].aciklama;
+        bilgi.hidden = false;
+      }
+    }
+  }
+
+  durumYaz("Doğru!", "dogru", 900);
+  fazKontrol();
+}
+
+function birakildi(e){
+  if(!surukleme) return;
+  const s = surukleme;
+  const k = s.k;
+  surukleme = null;
+  try{ k.el.releasePointerCapture(e.pointerId); }catch(err){}
+
+  if(!s.hareket){
+    /* dokunma: yerlesik karti gizle/goster (soru metnini oku) */
+    if(k.yerlesik && (ASAMALAR[asama].tip === "giris" ||
+                      ASAMALAR[asama].tip === "hizmet")){
+      k.el.classList.toggle("gizli");
+    }
+    return;
+  }
+
+  const r = k.el.getBoundingClientRect();
+  const hedef = enYakinBosYuva(r);
+  if(vurguluYuva){ vurguluYuva.el.classList.remove("vurgu"); vurguluYuva = null; }
+
+  if(hedef && hedef.anahtar === k.anahtar){
+    yerlesir(k, hedef, s.bosluk);
+  }else if(hedef){
+    eveDon(k, s);
+    durumYaz("Yanlış yer! Doğru yuya bırakın.", "yanlis", 1600);
+  }else{
+    eveDon(k, s);   /* bos yere: sessizce yerine don */
+  }
+}
+
+document.addEventListener("pointermove", hareket);
+document.addEventListener("pointerup", birakildi);
+document.addEventListener("pointercancel", function(){
+  if(!surukleme) return;
+  const s = surukleme;
+  surukleme = null;
+  if(vurguluYuva){ vurguluYuva.el.classList.remove("vurgu"); vurguluYuva = null; }
+  if(s.hareket) eveDon(s.k, s);
+});
+
+/* ============================================================
+   Asama kurulumu
+   ============================================================ */
+function yonergeYaz(a){
+  let metin;
+  if(a.tip === "giris"){
+    metin = "Alttaki cevap kartını tutup, üstteki doğru soru kutusunun " +
+            "üzerine bırakın.";
+  }else if(a.tip === "halka"){
+    metin = "Alttaki İmam bilgilerini, üstteki halkada kendi sıra " +
+            "numarasının (1–12) yazılı olduğu yuvaya bırakın.";
+  }else if(a.tip === "hizmet"){
+    metin = "Alttaki hizmet isimlerini, üstteki açıklamasıyla eşleşen " +
+            "kutuya bırakın.";
+  }else if(a.tip === "kapi" && kapiFaz === 0){
+    metin = "Önce kapıları yerleştir: alttaki kapı isimlerini, üstteki " +
+            "numaralı kutulara bırakın.";
+  }else{
+    metin = kapiFaz + ". kapı makamlarını, üstte ilk harfleri yazılı " +
+            "olduğu yuvalara bırakın.";
+  }
+  $("yonerge").textContent = metin;
+}
+
+function yuvalariTemizle(){
+  yuvalarEl.innerHTML = "";
+  yuvalarEl.className = "yuvalar";
+  yuvalar = [];
+  vurguluYuva = null;
+}
+
+function sutunlariBastanKur(){
+  yuvalarEl.scrollTop = 0;
+  kartlarEl.scrollTop = 0;
+}
+
+function asamaKur(){
+  const a = ASAMALAR[asama];
+
+  /* ust cubuk */
+  $("asama-no").textContent = (asama + 1) + " / " + ASAMALAR.length;
+  $("asama-ad").textContent = a.ad;
+  $("ilerleme").textContent = "";
+  document.title = a.ad + " · Kırklar Meydanı";
+  yonergeYaz(a);
+
+  /* temizlik */
+  yuvalariTemizle();
+  kartlarEl.innerHTML = "";
+  kapilarEl.innerHTML = "";
+  kapilarEl.hidden = true;
+  kareler = [];
+  kapiFaz = 0;
+  $("perde").hidden = true;
+  sutunlariBastanKur();
+
+  if(a.tip === "giris") girisKur(a);
+  else if(a.tip === "halka") halkaKur(a);
+  else if(a.tip === "hizmet") hizmetKur(a);
+  else kapiFaz0Kur(a);
+}
+
+/* --- giris / ozan / ocak / kavramlar: 12 soru kutusu + 12 cevap karti --- */
+function girisKur(a){
+  yuvalarEl.className = "yuvalar";
+  a.eslestirme.forEach(function(es, i){
+    const el = document.createElement("div");
+    el.className = "yuva";
+    el.textContent = es.aciklama;
+    yuvalarEl.appendChild(el);
+    yuvaEkle(el, i + 1);
+  });
+  const ciftler = a.eslestirme.map(function(es, i){
+    return [es.kavram, i + 1];
+  });
+  karistir(ciftler);
+  ciftler.forEach(function(c, i){ kartOlustur(c[0], c[1], i); });
+}
+
+/* --- On Iki Imam: solda halka (sayili yuvalar) + sagda bilgi kartlari --- */
+function halkaKur(a){
+  yuvalarEl.className = "yuvalar halka";
+  const yaricap = 36;                 // yuzde
+  for(let i = 0; i < 12; i++){
+    const aci = (-90 + i * 30) * Math.PI / 180;
+    const x = 50 + yaricap * Math.cos(aci);
+    const y = 50 + yaricap * Math.sin(aci);
+    const el = document.createElement("div");
+    el.className = "yuva";
+    el.style.left = x + "%";
+    el.style.top = y + "%";
+    const anahtar = a.siralama[i];
+    el.textContent = String(anahtar);
+    yuvalarEl.appendChild(el);
+    yuvaEkle(el, anahtar);
+  }
+  const ciftler = a.siralama.map(function(v){
+    return [a.bilgiler[v - 1], v];
+  });
+  karistir(ciftler);
+  ciftler.forEach(function(c, i){ kartOlustur(c[0], c[1], i); });
+}
+
+/* --- 12 Hizmet: solda aciklama kutulari + sagda isim kartlari --- */
+function hizmetKur(a){
+  yuvalarEl.className = "yuvalar";
+  a.hizmetler.forEach(function(h, i){
+    const el = document.createElement("div");
+    el.className = "yuva";
+    el.textContent = h.aciklama;
+    yuvalarEl.appendChild(el);
+    yuvaEkle(el, i + 1);
+  });
+  const ciftler = a.hizmetler.map(function(h, i){ return [h.ad, i + 1]; });
+  karistir(ciftler);
+  ciftler.forEach(function(c, i){ kartOlustur(c[0], c[1], i); });
+}
+
+/* --- 4 Kapi 40 Makam --- */
+function kapiFaz0Kur(a){
+  kapilarEl.hidden = true;
+  yuvalarEl.className = "yuvalar kapilar";
+  for(let d = 1; d <= KAPI_SAYISI; d++){
+    const kolon = document.createElement("div");
+    kolon.className = "kapi-kolon";
+    const el = document.createElement("div");
+    el.className = "yuva";
+    el.textContent = d + ". kapı";
+    const bilgi = document.createElement("div");
+    bilgi.className = "bilgi";
+    bilgi.hidden = true;
+    kolon.appendChild(el);
+    kolon.appendChild(bilgi);
+    yuvalarEl.appendChild(kolon);
+    yuvaEkle(el, d);
+  }
+  const ciftler = [];
+  for(let d = 1; d <= KAPI_SAYISI; d++) ciftler.push([a.kapilar[d - 1].isim, d]);
+  karistir(ciftler);
+  ciftler.forEach(function(c, i){ kartOlustur(c[0], c[1], i); });
+}
+
+function kapiCipleriKur(a){
+  kapilarEl.hidden = false;
+  kapilarEl.innerHTML = "";
+  for(let d = 1; d <= KAPI_SAYISI; d++){
+    const c = document.createElement("div");
+    c.className = "chip" + (d < kapiFaz ? " bitti" : d === kapiFaz ? " acik" : "");
+    const kisaAd = a.kapilar[d - 1].isim.split(" ")[0];  // "Şeriat", "Tarikat"...
+    c.textContent = (d < kapiFaz ? "✓ " : "") + kisaAd;
+    kapilarEl.appendChild(c);
+  }
+}
+
+function kapiFazKur(d){
+  kapiFaz = d;
+  const a = ASAMALAR[asama];
+
+  /* onceki faz gizlendi (kilitli kartlariyla birlikte) */
+  yuvalarEl.innerHTML = "";
+  yuvalar = [];
+  kartlarEl.innerHTML = "";
+  vurguluYuva = null;
+
+  kapiCipleriKur(a);
+  yonergeYaz(a);
+
+  yuvalarEl.className = "yuvalar makam";
+  const makamlar = a.makamlar[String(d)];
+  for(let m = 1; m <= MAKAM_SAYISI; m++){
+    const el = document.createElement("div");
+    el.className = "yuva";
+    el.textContent = ilkHarfler(makamlar[m - 1]);
+    yuvalarEl.appendChild(el);
+    yuvaEkle(el, d + "-" + m);
+  }
+
+  const ciftler = [];
+  for(let m = 1; m <= MAKAM_SAYISI; m++) ciftler.push([makamlar[m - 1], d + "-" + m]);
+  karistir(ciftler);
+  ciftler.forEach(function(c, i){
+    kartOlustur(c[0], c[1], kareler.length);   // renkler akmaya devam eder
+  });
+
+  sutunlariBastanKur();
+}
+
+/* ============================================================
+   Faz / asama kontrolu (otomatik ilerleme)
+   ============================================================ */
+function fazKontrol(){
+  if(!yuvalar.length) return;
+  if(!yuvalar.every(function(s){ return s.dolu; })) return;
+
+  const a = ASAMALAR[asama];
+  if(a.tip === "kapi"){
+    /* tamamlanan fazin kartlari artik yerinde kilitlidir */
+    kareler.forEach(function(k){ k.kilitli = true; });
+    if(kapiFaz < KAPI_SAYISI){
+      const mesaj = kapiFaz === 0
+        ? "Kapılar doğru! 1. kapı makamları açıldı..."
+        : kapiFaz + ". kapı tamamlandı! " + (kapiFaz + 1) + ". kapı açıldı...";
+      durumYaz(mesaj, "dogru", 2500);
+      const yeniFaz = kapiFaz + 1;
+      setTimeout(function(){ kapiFazKur(yeniFaz); }, 1100);
+      return;
+    }
+    /* 4. kapinin makamlari da tamam -> asama tamam */
+  }
+  asamaTamamlandi();
+}
+
+function asamaTamamlandi(){
+  const a = ASAMALAR[asama];
+  kareler.forEach(function(k){ k.kilitli = true; });
+  ilerlemeEkle(a.id);
+
+  const sonMu = asama === ASAMALAR.length - 1;
+  const hepsi = ASAMALAR.every(function(x){
+    return ilerlemeYukle().has(x.id);
+  });
+
+  const ikon = $("perde-ikon");
+  if(sonMu || hepsi){
+    ikon.textContent = "🎉";
+    ikon.className = "perde-ikon altin";
+    $("perde-baslik").textContent = "Tebrikler!";
+    $("perde-metin").textContent =
+      "Kırklar Meydanı'nın yedi meydanının hepsini tamamladın! 🎉";
+    $("btn-sonraki").hidden = true;
+  }else{
+    ikon.textContent = "✓";
+    ikon.className = "perde-ikon";
+    $("perde-baslik").textContent = a.ad + " tamamlandı";
+    $("perde-metin").textContent = "Sıradaki bölümün kilidi açıldı.";
+    $("btn-sonraki").hidden = false;
+    $("btn-sonraki").textContent =
+      "Sıradaki Bölüm — " + ASAMALAR[asama + 1].ad;
+  }
+  $("perde").hidden = false;
+}
+
+/* ============================================================
+   Olaylar
+   ============================================================ */
+$("btn-sonraki").addEventListener("click", function(){
+  if(asama < ASAMALAR.length - 1){
+    asama += 1;
+    asamaKur();
+  }
+});
+$("btn-meydan").addEventListener("click", function(){
+  location.href = "index.html";
+});
+$("btn-geri").addEventListener("click", function(){
+  location.href = "index.html";
+});
+
+/* gizli komut: art arda 1212 yazilinca asama sessizce atlanir */
+let gizliGirdi = "";
+document.addEventListener("keydown", function(e){
+  if(!e.key || !/^[0-9]$/.test(e.key)) return;
+  gizliGirdi = (gizliGirdi + e.key).slice(-4);
+  if(gizliGirdi !== "1212") return;
+  gizliGirdi = "";
+  if(surukleme) return;
+  asama = (asama + 1) % ASAMALAR.length;
+  asamaKur();
+});
+
+/* ============================================================
+   Baslangic: hub'dan #bolum=... ya da ilk acilmamis bolum
+   ============================================================ */
+function baslangicKur(){
+  const m = location.hash.match(/^#bolum=([\w-]+)$/);
+  if(m){
+    const i = ASAMALAR.findIndex(function(a){ return a.id === m[1]; });
+    if(i >= 0){ asama = i; asamaKur(); return; }
+  }
+  const tamam = ilerlemeYukle();
+  let i = 0;
+  while(i < ASAMALAR.length && tamam.has(ASAMALAR[i].id)) i++;
+  asama = i < ASAMALAR.length ? i : 0;
+  asamaKur();
+}
+baslangicKur();
+
+/* PWA: cevrimdisi calisma */
+if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+  navigator.serviceWorker.register("sw.js").catch(function(){ /* yoksay */ });
+}
+
+/* test kancasi (otomatik cozum) */
+window.__oyun = {
+  get asama(){ return asama; },
+  get faz(){ return kapiFaz; },
+  get yuvalar(){ return yuvalar; },
+  get kareler(){ return kareler; },
+  get olcek(){ return OLCEK; },
+  coz: function(){
+    /* aktif fazin her bos yuvasina dogru karti birakir */
+    for(const s of yuvalar){
+      if(s.dolu) continue;
+      const k = kareler.find(function(x){
+        return x.anahtar === s.anahtar && !x.yerlesik && !x.kilitli;
+      });
+      if(!k) return false;
+      yerlesir(k, s, null);
+    }
+    return true;
+  },
+  sonraki: function(){ if(asama < ASAMALAR.length - 1){ asama++; asamaKur(); } }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Kırklar Meydanı",
+  "short_name": "Kırklar",
+  "description": "Sürükle-bırak bulmaca — yedi bölümlük Kırklar Meydanı oyunu",
+  "lang": "tr",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F1",
+  "theme_color": "#FBF8F1",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FBF8F1">
+<!-- iPhone: Ana Ekrana Ekle ile uygulama gibi acilir -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kırklar Meydanı">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Kırklar Meydanı</title>
+<style>
+/* ============================================================
+   1) TEMA SABİTLERİ — sıcak parşömen, bakır, kahve, zümrüt/altın
+   ============================================================ */
+:root{
+  --krem:#FBF8F1;        /* arka plan */
+  --krem2:#F3ECDF;       /* kilitli yüzey */
+  --kart:#FFFDFA;        /* düğme yüzeyi */
+  --bakir:#B86B35;       /* bakır vurgu */
+  --bakir-koyu:#8B4513;  /* toprak bakır */
+  --metin:#2C241E;       /* koyu kahve metin */
+  --soluk:#6B5544;       /* ikincil metin (okunabilirlik icin koyultuldu) */
+  --soluk-acik:#8A7868;  /* pasif metin */
+  --zumrut:#2F8F6B;      /* tamamlandı yeşili */
+  --altin:#C9A227;       /* altın vurgu */
+  --cizgi:rgba(139,69,19,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  background:var(--krem);color:var(--metin);
+  min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ============================================================
+   2) ARKA PLAN MOTİFİ — %4-5 opaklıkta geometrik/dairesel
+   ============================================================ */
+.desen{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ============================================================
+   3) ÜST ALAN (HEADER) — sade başlık + (?) butonu
+   ============================================================ */
+header{
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:clamp(14px,3vh,24px) clamp(16px,4vw,36px);
+  border-bottom:1px solid var(--cizgi);
+}
+.baslik{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(1.2rem,3.6vw,1.75rem);font-weight:600;
+  display:flex;align-items:center;gap:.55em;color:var(--metin);
+}
+.baslik .sus{color:var(--bakir);font-size:.6em;transform:translateY(-1px)}
+.yardim{
+  width:40px;height:40px;border-radius:50%;flex:none;
+  border:1.5px solid var(--cizgi);background:transparent;
+  color:var(--bakir-koyu);font-family:Georgia,serif;font-size:1.1rem;
+  font-weight:700;cursor:pointer;display:grid;place-items:center;
+  transition:background .2s,color .2s,transform .2s;
+}
+.yardim:hover{background:var(--bakir-koyu);border-color:var(--bakir-koyu);color:var(--krem);transform:rotate(10deg)}
+.yardim:focus-visible,.dugme:focus-visible,.btn:focus-visible,.kapat:focus-visible,.sifirla:focus-visible{
+  outline:3px solid var(--altin);outline-offset:3px;
+}
+
+/* ============================================================
+   4) KIRKLAR MEYDANI HALKASI — merkez daire + 6 çevre düğümü
+   ============================================================ */
+main{
+  position:relative;z-index:1;flex:1;
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(10px,2.5vh,26px) 12px 64px;
+}
+.meydan{
+  --boyut:min(92vw,74vh,620px);
+  width:var(--boyut);height:var(--boyut);position:relative;
+}
+/* kesikli yörünge çemberi + ışınlar (düğmelerin arkasında) */
+.orbit{
+  position:absolute;left:14%;top:14%;width:72%;height:72%;
+  border-radius:50%;border:2px dashed rgba(139,69,19,.34);
+  animation:don 140s linear infinite;
+}
+.teller{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+
+.dugme{
+  position:absolute;left:var(--x);top:var(--y);
+  translate:-50% -50%;
+  width:23%;aspect-ratio:1;border-radius:50%;
+  background:var(--kart);border:2px solid rgba(139,69,19,.30);
+  box-shadow:0 6px 18px rgba(44,36,30,.09);
+  color:var(--metin);cursor:pointer;z-index:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:calc(var(--boyut)*.012);
+  padding:calc(var(--boyut)*.016) calc(var(--boyut)*.01);
+  transition:scale .22s,box-shadow .22s,border-color .3s,background .3s,opacity .3s;
+}
+.dugme:hover:not(.kilitli){scale:1.06;box-shadow:0 12px 26px rgba(44,36,30,.14)}
+.dugme .no{
+  font-size:calc(var(--boyut)*.019);font-weight:700;letter-spacing:.03em;
+  padding:2px 9px;border-radius:999px;
+  background:rgba(139,69,19,.10);color:var(--bakir-koyu);
+}
+.dugme .ad{
+  font-size:calc(var(--boyut)*.0235);font-weight:600;line-height:1.15;
+  max-width:80%;text-align:center;color:var(--metin);
+}
+.dugme .durum{
+  display:flex;align-items:center;gap:4px;
+  font-size:calc(var(--boyut)*.0155);font-weight:600;color:var(--soluk);
+}
+.dugme .durum-ikon{width:1.3em;height:1.3em;display:grid;place-items:center}
+.dugme .durum-ikon svg{width:100%;height:100%}
+
+/* merkez daire (daha büyük) */
+.dugme.merkez{width:30%;padding:calc(var(--boyut)*.02) calc(var(--boyut)*.014)}
+.dugme.merkez .ad{font-size:calc(var(--boyut)*.0305);max-width:90%}
+
+/* durumlar */
+.dugme.kilitli{
+  background:var(--krem2);border-color:rgba(122,106,91,.28);
+  opacity:.5;cursor:not-allowed;box-shadow:none;
+}
+.dugme.kilitli .no{background:rgba(122,106,91,.14);color:var(--soluk-acik)}
+.dugme.kilitli .ad{color:var(--soluk)}
+.dugme.kilitli .durum{color:var(--soluk-acik)}
+.dugme.sirada{border-color:var(--bakir);box-shadow:0 8px 22px rgba(184,107,53,.24)}
+.dugme.sirada .durum{color:var(--bakir-koyu)}
+.dugme.tamam{border-color:var(--zumrut);background:#F5FBF8}
+.dugme.tamam .no{background:rgba(47,143,107,.13);color:var(--zumrut)}
+.dugme.tamam .durum{color:var(--zumrut)}
+.meydan.bitti .merkez{
+  border-color:var(--altin);
+  box-shadow:0 0 0 5px rgba(201,162,39,.18),0 12px 28px rgba(201,162,39,.3);
+}
+
+/* ============================================================
+   5) ANİMASYONLAR
+   ============================================================ */
+@keyframes don{to{rotate:360deg}}
+/* sıradaki bölümün nabzı */
+@keyframes halka-nabiz{
+  0%{scale:1;opacity:.9}
+  70%{scale:1.16;opacity:0}
+  100%{scale:1.16;opacity:0}
+}
+.dugme.sirada::after{
+  content:"";position:absolute;inset:-7px;border-radius:50%;
+  border:2px solid rgba(201,162,39,.85);
+  animation:halka-nabiz 2.4s ease-out infinite;
+  pointer-events:none;z-index:-1;
+}
+/* kilidin animasyonlu açılması */
+@keyframes acil{
+  0%{scale:.55;opacity:0}
+  55%{scale:1.15;opacity:1}
+  100%{scale:1;opacity:1}
+}
+.dugme.yeni-acildi{animation:acil .75s cubic-bezier(.34,1.5,.5,1)}
+/* onay tiki pop'u */
+@keyframes tik-pop{
+  0%{scale:0;rotate:-40deg}
+  65%{scale:1.35;rotate:6deg}
+  100%{scale:1;rotate:0}
+}
+.dugme.yeni-tamam .durum-ikon{animation:tik-pop .6s .05s both}
+@keyframes belir{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.dugme.yeni-tamam .durum-yazi{animation:belir .5s both}
+
+/* ============================================================
+   6) TOAST BİLDİRİMİ
+   ============================================================ */
+.bildirim{
+  position:fixed;left:50%;bottom:26px;translate:-50% 18px;
+  background:var(--metin);color:var(--krem);
+  padding:12px 22px;border-radius:999px;
+  font-size:.88rem;line-height:1.35;text-align:center;
+  max-width:min(92vw,560px);
+  box-shadow:0 12px 30px rgba(44,36,30,.3);
+  opacity:0;pointer-events:none;transition:opacity .3s,translate .3s;
+  z-index:60;
+}
+.bildirim.acik{opacity:1;translate:-50% 0}
+.bildirim::before{content:"◆";color:var(--altin);margin-right:.5em;font-size:.75em}
+
+/* ============================================================
+   7) İLERLEMEYİ SIFIRLA (sağ alt)
+   ============================================================ */
+.sifirla{
+  position:fixed;right:14px;bottom:12px;z-index:30;
+  background:transparent;border:none;cursor:pointer;
+  color:var(--soluk-acik);font-size:.74rem;font-weight:600;
+  display:flex;align-items:center;gap:6px;
+  padding:6px 8px;border-radius:8px;transition:color .2s,background .2s;
+}
+.sifirla:hover{color:var(--bakir-koyu);background:rgba(139,69,19,.07)}
+.sifirla svg{width:13px;height:13px}
+.sifirla.onay{color:#B23A3A}
+
+/* ============================================================
+   8) MODAL PENCERELER
+   ============================================================ */
+.perde{
+  position:fixed;inset:0;z-index:40;
+  background:rgba(44,36,30,.5);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  opacity:0;pointer-events:none;transition:opacity .28s;
+}
+.perde.acik{opacity:1;pointer-events:auto}
+.pencere{
+  position:relative;width:min(460px,94vw);max-height:90vh;overflow:auto;
+  background:var(--kart);border:1px solid rgba(139,69,19,.25);
+  border-radius:20px;padding:26px 26px 22px;
+  box-shadow:0 26px 64px rgba(44,36,30,.32);
+  transform:translateY(16px) scale(.97);transition:transform .28s;
+}
+.perde.acik .pencere{transform:none}
+.kapat{
+  position:absolute;top:14px;right:14px;width:32px;height:32px;
+  border-radius:50%;border:none;background:rgba(139,69,19,.08);
+  color:var(--soluk);cursor:pointer;display:grid;place-items:center;
+  transition:background .2s,color .2s;
+}
+.kapat:hover{background:rgba(139,69,19,.16);color:var(--metin)}
+.kapat svg{width:15px;height:15px}
+.p-bas{display:flex;align-items:center;gap:12px;padding-right:34px}
+.p-no{
+  font-family:Georgia,serif;font-weight:700;font-size:.95rem;
+  width:34px;height:34px;flex:none;border-radius:50%;
+  background:rgba(139,69,19,.1);color:var(--bakir-koyu);
+  display:grid;place-items:center;
+}
+.p-bas h2{font-family:Georgia,serif;font-size:1.28rem;font-weight:600}
+.cip{
+  display:inline-block;margin-top:12px;
+  font-size:.72rem;font-weight:700;letter-spacing:.02em;
+  padding:4px 11px;border-radius:999px;
+}
+.cip.acik{background:rgba(184,107,53,.13);color:var(--bakir-koyu)}
+.cip.tamam{background:rgba(47,143,107,.13);color:var(--zumrut)}
+.p-aciklama{margin-top:12px;color:var(--soluk);font-size:.93rem;line-height:1.6}
+
+/* gelecek sürükle-bırak alanı */
+.kart-alani{
+  margin-top:16px;padding:24px 16px;text-align:center;
+  border:2px dashed rgba(139,69,19,.34);border-radius:14px;
+  background:var(--krem);color:var(--soluk);
+}
+.kart-alani .ikon{display:block;width:26px;height:26px;line-height:0;margin:0 auto 8px;color:var(--bakir);opacity:.75}
+.kart-alani .ikon svg{width:100%;height:100%}
+.kart-alani p{font-size:.88rem;line-height:1.5}
+.kart-alani b{color:var(--bakir-koyu)}
+.kart-alani small{display:block;margin-top:6px;font-size:.72rem;color:var(--soluk-acik)}
+
+.p-alt{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.btn{
+  border:none;border-radius:999px;padding:11px 20px;
+  font-size:.9rem;font-weight:600;cursor:pointer;transition:.2s;
+}
+.btn-birincil{background:var(--bakir-koyu);color:var(--krem)}
+.btn-birincil:hover{background:#A9571D;translate:0 -1px}
+.btn-ikincil{background:transparent;color:var(--soluk);border:1.5px solid rgba(122,106,91,.4)}
+.btn-ikincil:hover{background:rgba(122,106,91,.08);color:var(--metin)}
+
+/* nasıl oynanır listesi */
+.nasil h2{font-family:Georgia,serif;font-size:1.28rem;font-weight:600;padding-right:34px}
+.nasil ol{margin-top:14px;padding-left:1.25rem}
+.nasil li{margin:10px 0;line-height:1.55;color:#4A3F36;font-size:.93rem}
+.nasil li::marker{color:var(--bakir);font-weight:700}
+.nasil li b{color:var(--bakir-koyu)}
+
+/* ============================================================
+   9) KÜÇÜK EKRAN UYUMU + hareket azaltma tercihi
+   ============================================================ */
+@media (max-width:430px){
+  .dugme .ad{font-size:calc(var(--boyut)*.026)}
+  .dugme .durum{font-size:calc(var(--boyut)*.017)}
+  .pencere{padding:22px 18px 18px}
+}
+@media (prefers-reduced-motion:reduce){
+  .orbit,.dugme.sirada::after{animation:none}
+  .dugme.yeni-acildi,.dugme.yeni-tamam .durum-ikon,
+  .dugme.yeni-tamam .durum-yazi{animation:none}
+  *{transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Arka plan motifleri: çok düşük opaklıkta daireler -->
+<svg class="desen" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g fill="none" stroke="#8B4513" stroke-width="1.5" opacity=".05">
+    <circle cx="170" cy="720" r="250"/>
+    <circle cx="170" cy="720" r="185" stroke-dasharray="4 11"/>
+    <circle cx="1270" cy="150" r="210"/>
+    <circle cx="1270" cy="150" r="148" stroke-dasharray="2 9"/>
+    <circle cx="720" cy="450" r="430" stroke-dasharray="1 15"/>
+    <circle cx="720" cy="450" r="330" stroke-dasharray="1 22"/>
+  </g>
+  <g fill="#B86B35" opacity=".045">
+    <circle cx="420" cy="120" r="7"/><circle cx="980" cy="760" r="9"/>
+    <circle cx="1150" cy="520" r="6"/><circle cx="260" cy="330" r="5"/>
+    <circle cx="640" cy="820" r="6"/><circle cx="860" cy="90" r="5"/>
+  </g>
+</svg>
+
+<!-- Üst alan: sade başlık + (?) butonu -->
+<header>
+  <h1 class="baslik"><span class="sus">✦</span>Kırklar Meydanı</h1>
+  <button class="yardim" id="btn-yardim" aria-label="Nasıl Oynanır?">?</button>
+</header>
+
+<!-- Meydan halkası -->
+<main>
+  <div class="meydan" id="meydan">
+    <div class="orbit" aria-hidden="true"></div>
+    <svg class="teller" viewBox="0 0 100 100" aria-hidden="true">
+      <g stroke="rgba(139,69,19,.16)" stroke-width=".35">
+        <line x1="50" y1="50" x2="50"    y2="14"/>
+        <line x1="50" y1="50" x2="81.18" y2="32"/>
+        <line x1="50" y1="50" x2="81.18" y2="68"/>
+        <line x1="50" y1="50" x2="50"    y2="86"/>
+        <line x1="50" y1="50" x2="18.82" y2="68"/>
+        <line x1="50" y1="50" x2="18.82" y2="32"/>
+      </g>
+    </svg>
+    <!-- düğmeler JS ile oluşturulur -->
+  </div>
+</main>
+
+<!-- İlerlemeyi sıfırla -->
+<button class="sifirla" id="btn-sifirla">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+    <path d="M3 3v5h5"/>
+  </svg>
+  <span id="sifirla-yazi">İlerlemeyi Sıfırla</span>
+</button>
+
+<!-- Toast -->
+<div class="bildirim" id="bildirim" role="status" aria-live="polite"></div>
+
+<!-- Bölüm penceresi -->
+<div class="perde" id="perde-bolum" role="dialog" aria-modal="true" aria-labelledby="bolum-baslik">
+  <div class="pencere">
+    <button class="kapat" data-kapat aria-label="Kapat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+      </svg>
+    </button>
+    <div class="p-bas">
+      <span class="p-no" id="bolum-no">1</span>
+      <h2 id="bolum-baslik">Başlangıç</h2>
+    </div>
+    <span class="cip acik" id="bolum-cip">Açık</span>
+    <p class="p-aciklama" id="bolum-aciklama"></p>
+    <div class="kart-alani">
+      <span class="ikon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/>
+          <path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/>
+          <path d="M2 12h20"/><path d="M12 2v20"/>
+        </svg>
+      </span>
+      <p><b>Sürükle-bırak eşleştirme kartları</b> bu alana gelecek</p>
+      <small id="bolum-soru">Veri: levelsData</small>
+    </div>
+    <div class="p-alt">
+      <button class="btn btn-ikincil" data-kapat>Kapat</button>
+      <button class="btn btn-birincil" id="btn-tamamla">Bölümü Tamamla</button>
+      <button class="btn btn-birincil" id="btn-baslat" style="display:none">Bölümü Başlat</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nasıl oynanır penceresi -->
+<div class="perde" id="perde-yardim" role="dialog" aria-modal="true" aria-labelledby="yardim-baslik">
+  <div class="pencere nasil">
+    <button class="kapat" data-kapat aria-label="Kapat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+      </svg>
+    </button>
+    <h2 id="yardim-baslik">Nasıl Oynanır?</h2>
+    <ol>
+      <li>Meydanın ortasındaki <b>Başlangıç</b> bölümüyle oyuna başlayın.</li>
+      <li>Bir bölümü tamamladığınızda <b>onay tiki</b> alır, sıradaki bölümün
+          kilidi animasyonla açılır.</li>
+      <li id="yardim-3">Açık bir düğmeye tıklayın; açılan pencerede kartları
+          <b>sürükleyip bırakarak</b> eşleştirin.</li>
+      <li id="yardim-4">İlerlemeniz tarayıcınızda saklanır; sağ alttaki düğmeyle
+          sıfırlayabilirsiniz.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   1) BÖLÜM VERİLERİ (levelsData)
+   ------------------------------------------------------------
+   İleride her bölüm için 12 sürükle-bırak eşleştirme sorusu
+   şöyle eklenecek:
+     sorular: [
+       { soru: "Sağdaki kartın açıklaması", cevap: "Sol kartın metni" },
+       ... 12 adet
+     ]
+   ============================================================ */
+const levelsData = {
+  "baslangic": {
+    no: 1, ad: "Başlangıç",
+    aciklama: "Alevî–Bektaşî kültürünün temel eşleştirme göreviyle " +
+              "meydana ilk adım: kavramları açıklamalarıyla eşleştirin.",
+    sorular: []
+  },
+  "temel-kavramlar": {
+    no: 2, ad: "Temel Kavramlar",
+    aciklama: "Cem, Semah, Zakir, Musahiplik gibi temel kavramları " +
+              "doğru açıklamalarıyla eşleştirin.",
+    sorular: []
+  },
+  "on-iki-imam": {
+    no: 3, ad: "On İki İmam",
+    aciklama: "On iki imamın isimlerini mertebeleri ve özellikleriyle " +
+              "yerli yerine oturtun.",
+    sorular: []
+  },
+  "12-hizmet": {
+    no: 4, ad: "12 Hizmet",
+    aciklama: "Halkadaki hizmet görevlerini, doğru kişiler ve " +
+              "açıklamalarıyla eşleştirin.",
+    sorular: []
+  },
+  "yedi-ulu-ozan": {
+    no: 5, ad: "Yedi Ulu Ozan",
+    aciklama: "Yedi ulu ozanı eserleri, nitelikleri ve bilgileriyle tanıyın.",
+    sorular: []
+  },
+  "12-ocak": {
+    no: 6, ad: "12 Ocak",
+    aciklama: "On iki ocağı kurucuları, merkezleri ve özellikleriyle " +
+              "eşleştirin.",
+    sorular: []
+  },
+  "dort-kapi": {
+    no: 7, ad: "Dört Kapı Kırk Makam",
+    aciklama: "Dört kapıda kırk makamı tamamlayın; Kırklar Meydanı'nın " +
+              "son kapısı sizi bekliyor.",
+    sorular: []
+  }
+};
+
+/* Kilidi açılış sırası: merkez → saat yönünde halka */
+const SIRA = Object.keys(levelsData);
+const KAYIT_ANAHTAR = "kirklar-meydani-ilerleme-v1";
+
+/* Oyunla birlikte çalışıyorsa (oyun.py yerel sunucusu) ilerleme oyun
+   tarafında saklanır ve düzenli olarak eşitlenir. Dosya modunda (file://)
+   localStorage + URL çapası geçerlidir. */
+/* Telefon paketinde oyun sayfasi (oyun.html) ayni klasordedir;
+   yerel sunucu yoktur, ilerleme localStorage'da yasadir. */
+const SUNUCU = false;
+const OYUN_SAYFASI = "oyun.html";
+let anketDuraklat = false;   // sifirlama sirasinda eski yanıtlar eklemesin
+
+/* ============================================================
+   2) DURUM — localStorage üzerinde saklanır
+   ------------------------------------------------------------
+   Bazı file:// önizleme ortamları localStorage'ı yenilemede
+   sildiği için son durum ayrıca URL çapasında (#b=0,2,3) tutulur.
+   Gerçek tarayıcıda localStorage, önizlemede çapa kalıcı olur.
+   ============================================================ */
+function yukle(){
+  /* önce localStorage'a bak (varsa ona güvenilir) */
+  let ham = null;
+  try{ ham = localStorage.getItem(KAYIT_ANAHTAR); }catch(e){}
+  if(ham !== null){
+    try{
+      const v = JSON.parse(ham);
+      if(Array.isArray(v)) return v;
+    }catch(e){}
+  }
+  /* depolama silinmişse URL çapasından geri yükle */
+  const m = location.hash.match(/^#b=([\d,]*)$/);
+  if(m && m[1]){
+    return m[1].split(",").map(Number)
+      .filter(function(i){ return i >= 0 && i < SIRA.length; })
+      .map(function(i){ return SIRA[i]; });
+  }
+  return [];
+}
+let tamamlanan = new Set(yukle());
+function kaydet(){
+  const liste = [...tamamlanan];
+  try{ localStorage.setItem(KAYIT_ANAHTAR, JSON.stringify(liste)); }catch(e){}
+  const capa = "#b=" + liste
+    .map(function(id){ return SIRA.indexOf(id); })
+    .filter(function(i){ return i >= 0; }).join(",");
+  try{ history.replaceState(null, "", capa); }
+  catch(e){
+    try{ location.hash = capa.slice(1); }catch(e2){}   // file:// yedeği
+  }
+}
+/* Sıralı ilerleme: bir bölüm, bir önceki tamamlanmadan açılmaz */
+function acikMi(id, set = tamamlanan){
+  const i = SIRA.indexOf(id);
+  return i === 0 || set.has(SIRA[i - 1]);
+}
+
+/* ============================================================
+   3) İKONLAR (Lucide yolları, inline SVG)
+   ============================================================ */
+function svgIkon(govde){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+         'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+         'aria-hidden="true">' + govde + '</svg>';
+}
+const IKON = {
+  kilit: svgIkon('<rect x="3" y="11" width="18" height="11" rx="2"/>' +
+                 '<path d="M7 11V7a5 5 0 0 1 10 0v4"/>'),
+  tik:   svgIkon('<path d="M20 6 9 17l-5-5"/>'),
+  nokta: svgIkon('<circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/>')
+};
+
+/* ============================================================
+   4) HALKA DÜĞÜMLERİNİ OLUŞTUR
+   ============================================================ */
+const meydan = document.getElementById("meydan");
+const dugmeler = {};
+
+function dugmeYap(id, x, y, merkezMi){
+  const v = levelsData[id];
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.id = id;
+  b.className = "dugme" + (merkezMi ? " merkez" : "");
+  b.style.setProperty("--x", x + "%");
+  b.style.setProperty("--y", y + "%");
+  b.innerHTML =
+    '<span class="no">' + v.no + '</span>' +
+    '<span class="ad">' + v.ad + '</span>' +
+    '<span class="durum">' +
+      '<span class="durum-ikon"></span>' +
+      '<span class="durum-yazi"></span>' +
+    '</span>';
+  b.addEventListener("click", function(){ bolumAc(id); });
+  meydan.appendChild(b);
+  dugmeler[id] = b;
+}
+
+/* merkez: 1. Başlangıç */
+dugmeYap(SIRA[0], 50, 50, true);
+/* çevre halka: üstten başlayarak saat yönünde 6 düğüm */
+SIRA.slice(1).forEach(function(id, i){
+  const a = (-90 + i * 60) * Math.PI / 180;      // -90°, -30°, 30°, ...
+  const x = +(50 + 36 * Math.cos(a)).toFixed(2); // yörünge yarıçapı %36
+  const y = +(50 + 36 * Math.sin(a)).toFixed(2);
+  dugmeYap(id, x, y, false);
+});
+
+/* ============================================================
+   5) EKRANI GÜNCELLE (kilit/onay/sıra + animasyonlar)
+   ============================================================ */
+function guncelle(oncekiSet){
+  SIRA.forEach(function(id){
+    const el = dugmeler[id];
+    const bitti = tamamlanan.has(id);
+    const acik = acikMi(id);
+
+    el.classList.toggle("kilitli", !acik);
+    el.classList.toggle("tamam", bitti);
+    el.classList.toggle("sirada", acik && !bitti);
+    el.setAttribute("aria-label",
+      levelsData[id].ad + " — " + (bitti ? "tamamlandı" : acik ? "açık" : "kilitli"));
+
+    el.querySelector(".durum-yazi").textContent =
+      bitti ? "Tamamlandı" : acik ? "Hazır" : "Kilitli";
+    el.querySelector(".durum-ikon").innerHTML =
+      bitti ? IKON.tik : acik ? IKON.nokta : IKON.kilit;
+
+    /* animasyonlar: yeni açılan ve yeni tamamlanan düğüm */
+    if(oncekiSet){
+      if(acik && !acikMi(id, oncekiSet)){
+        el.classList.add("yeni-acildi");
+        setTimeout(function(){ el.classList.remove("yeni-acildi"); }, 850);
+      }
+      if(bitti && !oncekiSet.has(id)){
+        el.classList.add("yeni-tamam");
+        setTimeout(function(){ el.classList.remove("yeni-tamam"); }, 850);
+      }
+    }
+  });
+  /* tüm meydanlar tamamlandıysa merkez altın parıltı alır */
+  meydan.classList.toggle("bitti", SIRA.every(function(id){ return tamamlanan.has(id); }));
+}
+
+/* ============================================================
+   6) TOAST BİLDİRİMİ
+   ============================================================ */
+const bildirimEl = document.getElementById("bildirim");
+let bildirimZaman = null;
+function bildir(mesaj){
+  bildirimEl.textContent = mesaj;
+  bildirimEl.classList.add("acik");
+  clearTimeout(bildirimZaman);
+  bildirimZaman = setTimeout(function(){
+    bildirimEl.classList.remove("acik");
+  }, 3400);
+}
+
+/* ============================================================
+   7) MODALLAR
+   ============================================================ */
+const perdeBolum = document.getElementById("perde-bolum");
+const perdeYardim = document.getElementById("perde-yardim");
+let aktifBolum = null;
+
+function perdeAc(el){
+  el.classList.add("acik");
+  document.body.style.overflow = "hidden";
+}
+function perdeKapat(el){
+  el.classList.remove("acik");
+  document.body.style.overflow = "";
+}
+function acikPerde(){
+  if(perdeBolum.classList.contains("acik")) return perdeBolum;
+  if(perdeYardim.classList.contains("acik")) return perdeYardim;
+  return null;
+}
+
+/* Aktif bölüme tıklayınca oyun penceresi açılır */
+function bolumAc(id){
+  if(!acikMi(id)){
+    bildir("Bu meydanın kilidini açmak için önce bir önceki bölümü tamamlamalısın");
+    return;
+  }
+  aktifBolum = id;
+  const v = levelsData[id];
+  const bitti = tamamlanan.has(id);
+
+  document.getElementById("bolum-no").textContent = v.no;
+  document.getElementById("bolum-baslik").textContent = v.ad;
+  document.getElementById("bolum-aciklama").textContent = v.aciklama;
+
+  const cip = document.getElementById("bolum-cip");
+  cip.textContent = bitti ? "✓ Tamamlandı" : "Açık";
+  cip.className = "cip " + (bitti ? "tamam" : "acik");
+
+  document.getElementById("bolum-soru").textContent =
+    v.sorular.length
+      ? v.sorular.length + " soru hazır — sürükle-bırak alanı güncellenecek"
+      : "Sürükle-bırak bulmacası hazır — Başlat'a basın.";
+
+  perdeAc(perdeBolum);
+}
+
+/* Bölümü Tamamla → onay tiki + sıradaki kilidin animasyonla açılması */
+document.getElementById("btn-tamamla").addEventListener("click", function(){
+  const id = aktifBolum;
+  if(!id || !acikMi(id)) return;
+  const oncekiSet = new Set(tamamlanan);
+  tamamlanan.add(id);
+  kaydet();
+  perdeKapat(perdeBolum);
+  guncelle(oncekiSet);
+
+  const sonMu = SIRA.indexOf(id) === SIRA.length - 1;
+  bildir(sonMu
+    ? "Tüm meydanlar tamamlandı! Kırklar Meydanı'nı tamamladınız."
+    : "Bölüm tamamlandı ✓ — sıradaki bölümün kilidi açıldı.");
+});
+
+/* kapatma: ✕, "Kapat", dışarı tıklama, Esc */
+document.querySelectorAll("[data-kapat]").forEach(function(b){
+  b.addEventListener("click", function(){
+    const p = b.closest(".perde");
+    if(p) perdeKapat(p);
+  });
+});
+[perdeBolum, perdeYardim].forEach(function(p){
+  p.addEventListener("click", function(e){ if(e.target === p) perdeKapat(p); });
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){ const p = acikPerde(); if(p) perdeKapat(p); }
+});
+
+/* (?) butonu → Nasıl Oynanır? */
+document.getElementById("btn-yardim").addEventListener("click", function(){
+  perdeAc(perdeYardim);
+});
+
+/* ============================================================
+   8) İLERLEMEYİ SIFIRLA (çift tıklamalı onay)
+   ============================================================ */
+const sifirlaBtn = document.getElementById("btn-sifirla");
+const sifirlaYazi = document.getElementById("sifirla-yazi");
+let sifirlamaAdim = 0;
+let sifirlamaZaman = null;
+
+sifirlaBtn.addEventListener("click", function(){
+  if(sifirlamaAdim === 0){
+    sifirlamaAdim = 1;
+    sifirlaBtn.classList.add("onay");
+    sifirlaYazi.textContent = "Emin misiniz? Tekrar tıklayın";
+    clearTimeout(sifirlamaZaman);
+    sifirlamaZaman = setTimeout(sifirlaTemizle, 3500);
+    return;
+  }
+  sifirlaTemizle();
+  tamamlanan = new Set();
+  kaydet();
+  guncelle(null);
+  bildir("İlerleme sıfırlandı.");
+  if(SUNUCU){
+    /* oyun tarafındaki ilerleme.json da temizlensin; bu sırada anket
+       eski veriyi geri eklemesin */
+    anketDuraklat = true;
+    fetch("api/sifirla", { cache: "no-store" })
+      .catch(function(){})
+      .then(function(){
+        setTimeout(function(){ anketDuraklat = false; anket(); }, 350);
+      });
+  }
+});
+function sifirlaTemizle(){
+  sifirlamaAdim = 0;
+  sifirlaBtn.classList.remove("onay");
+  sifirlaYazi.textContent = "İlerlemeyi Sıfırla";
+}
+
+/* ============================================================
+   9) İLK AÇILIŞ
+   ============================================================ */
+kaydet();          // localStorage + URL çapasını eşitle
+guncelle(null);
+
+/* ============================================================
+   10) OYUN SAYFASIYLA ÇALIŞMA (telefon paketi)
+   ------------------------------------------------------------
+   Oyun tarayıcıda (oyun.html) çalışır: "Bölümü Başlat" ilgili
+   bölümü oyun sayfasında açar, tamamlanan bölümler oyun
+   tarafından localStorage'a yazılır ve burada görünür.
+   ============================================================ */
+const tamamlaBtn = document.getElementById("btn-tamamla");
+const baslatBtn = document.getElementById("btn-baslat");
+
+tamamlaBtn.style.display = "none";
+baslatBtn.style.display = "";
+document.getElementById("yardim-3").innerHTML =
+  "Açık bir düğüme tıklayın, açılan pencerede <b>Bölümü Başlat</b>'a " +
+  "basın; bölüm oyun sayfasında açılır.";
+document.getElementById("yardim-4").innerHTML =
+  "İlerlemeniz tarayıcınızda saklanır; sağ alttaki düğükle " +
+  "sıfırlayabilirsiniz.";
+
+baslatBtn.addEventListener("click", function(){
+  const id = aktifBolum;
+  if(!id || !acikMi(id)) return;
+  perdeKapat(perdeBolum);
+  location.href = OYUN_SAYFASI + "#bolum=" + encodeURIComponent(id);
+});
+
+/* PWA: cevrimdisi calisma icin servis calisani */
+if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+  navigator.serviceWorker.register("sw.js").catch(function(){ /* yoksay */ });
+}
+</script>
+</body>
+</html>

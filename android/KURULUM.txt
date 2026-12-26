@@ -1,0 +1,63 @@
+KIRKLAR MEYDANI — ANDROID PAKETİ
+==================================
+
+kirklar-meydani.apk (sürüm 1.2 / versionCode 3)
+  Kurulabilir Android uygulaması (tüm oyun: açılış sayfası + 7 bölüm).
+  Tek dosyayı telefonunuza kopyalayıp açmanız yeterli — internet gerekmez.
+  Düzen: üstte sorular, altta cevaplar; ekrana sığar ve ortalanır.
+
+ÖNEMLİ — ESKİ SÜRÜM VARSA ÖNCE KALDIRIN
+  Bu sürüm yeni bir imza anahtarıyla imzalandı (anahtar artık
+  kaynak/imza.keystore içinde kalıcı). Android, imzası farklı
+  uygulamanın üzerine ESKİ sürümü kurmaz; "kurulamadı" der ve
+  telefonda eski uygulama kalır. Çözüm:
+    1. Telefondaki eski "Kırklar Meydanı" uygulamasını KALDIRIN
+       (uygulama simgesine uzun bas → Kaldır / Sil).
+    2. Yeni kirklar-meydani.apk dosyasını kurun.
+  İlerleme silinmez (veri ayrı saklanır, kaldırınca gider —
+  isterseniz önceden tamamladığınız bölümleri yeniden oynarsınız).
+
+KURULUM
+-------
+Yöntem 1 — Doğrudan telefonla:
+  1. kirklar-meydani.apk dosyasını telefona kopyalayın
+     (USB, e-posta, bulut veya WhatsApp vs.).
+  2. Dosyayı açın; "Bilinmeyen uygulamalar" izni istenirse
+     "İzin ver / Bu kaynaktan izin ver" deyin.
+  3. "Kur" deyin. Oyun simgesi menüye eklenir.
+
+Yöntem 2 — Bilgisayardan (adb varsa):
+  adb install -r kirklar-meydani.apk   (-r = güncelle;
+  imza aynıysa doğrudan günceller, önceki sürümde
+  imza farklıysa önce "adb uninstall com.kirklar.meydani")
+
+ÖZELLİKLER
+----------
+- minSdk 21 (Android 5.0 ve üzeri), targetSdk 34
+- Tamamen çevrimdışı; tüm oyun dosyaları APK'nın içinde
+- İlerleme uygulamanın kendi depolamasında saklanır
+- Açılış sayfası → "Bölümü Başlat" → bölüm oyun içinde açılır
+- Geri tuşu: oyun sayfasındaysa meydana döner, meydanda kapatır
+- Sabit düzen: üstte sorular / altta cevaplar; her ekran
+  genişliğinde aynı görünüm (ölçeklenir, ortalanır)
+- WebView önbelleği kapalı: her açılışta dosyaların
+  GÜNCEL sürümü okunur (eski içerik gösterilmez)
+
+DOSYALAR (kaynak)
+-----------------
+  kaynak/AndroidManifest.xml        Uygulama tanımı
+  kaynak/src/.../MainActivity.java  WebView kabuğu
+  kaynak/assets/                    Web oyunu (index, oyun, veri, ikonlar)
+  kaynak/res/mipmap-*/              Uygulama simgeleri
+  kaynak/imza.keystore              Kalıcı imza anahtarı (saklayın!
+                                    yeni sürümler bununla imzalanır)
+  kaynak/derle.py                   APK'yi yeniden derleme betiği
+    (betik, JDK 17 + Android build-tools 34 +
+     platform 35 indirilip aynı yollara konulmasını bekler —
+     yol ve indirme adresleri betiğin başında yazılıdır)
+
+İPUCU — OYUN NASIL AÇILIR
+-------------------------
+Uygulama açılışta meydanı (hub) gösterir. Açık bir düğüme dokunun →
+"Bölümü Başlat" → bölüm oyun sayfasında açılır. Bölümler sırayla
+açılır; tamamlananlarda ✓ görünür.
